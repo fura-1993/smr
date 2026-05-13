@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>帳票作成</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">T</span>
+          <div>
+            <p class="eyebrow">Document Studio</p>
+            <h1>帳票作成</h1>
+          </div>
+        </div>
+
+        <nav class="view-tabs" aria-label="画面切替">
+          <button class="view-tab is-active" type="button" data-view-tab="document">帳票作成</button>
+          <button class="view-tab" type="button" data-view-tab="customers">顧客マスター</button>
+        </nav>
+
+        <div class="top-actions">
+          <button class="button ghost" type="button" id="resetSample">
+            <span aria-hidden="true">↺</span>
+            サンプル
+          </button>
+          <button class="button ghost" type="button" id="clearForm">
+            <span aria-hidden="true">×</span>
+            クリア
+          </button>
+          <button class="button primary" type="button" id="printInvoice">
+            <span aria-hidden="true">⎙</span>
+            PDF / 印刷
+          </button>
+        </div>
+      </header>
+
+      <main class="workspace app-view is-active" id="documentView">
+        <section class="editor-panel" aria-label="帳票入力">
+          <form id="invoiceForm" novalidate>
+            <div class="form-section">
+              <div class="section-title">
+                <h2>帳票種別</h2>
+              </div>
+              <div class="segmented" aria-label="帳票種別">
+                <button class="segment is-active" type="button" data-doc-type="invoice">請求書</button>
+                <button class="segment" type="button" data-doc-type="estimate">見積書</button>
+                <button class="segment" type="button" data-doc-type="receipt">領収書</button>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="section-title">
+                <h2>基本情報</h2>
+              </div>
+              <div class="field-grid two">
+                <label class="field">
+                  <span id="documentNoLabel">請求書番号</span>
+                  <input id="invoiceNo" data-field="invoiceNo" required autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span>件名</span>
+                  <input id="subject" data-field="subject" autocomplete="off" />
+                </label>
+                <label class="field">
+                  <span id="issueDateLabel">発行日</span>
+                  <input id="issueDate" data-field="issueDate" type="date" />
+                </label>
+                <label class="field">
+                  <span id="dueDateLabel">支払期限</span>
+                  <input id="dueDate" data-field="dueDate" type="date" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="section-title stacked">
+                <div>
+                  <h2 id="recipientSectionTitle">請求先</h2>
+                </div>
+                <div class="customer-picker">
+                  <select id="customerSelect" aria-label="顧客を選択">
+                    <option value="">顧客を選択</option>
+                  </select>
+                  <button class="text-button" type="button" id="applyCustomer">反映</button>
+                </div>
+              </div>
+              <div class="field-grid two">
+                <label class="field wide">
+                  <span>宛名</span>
+                  <input id="recipientName" data-field="recipientName" required autocomplete="organization" />
+                </label>
+                <label class="field">
+                  <span>敬称</span>
+                  <select id="recipientHonorific" data-field="recipientHonorific">
+                    <option value="御中">御中</option>
+                    <option value="様">様</option>
+                    <option value="">なし</option>
+                  </select>
+                </label>
+                <label class="field wide">
+                  <span>住所</span>
+                  <textarea id="recipientAddress" data-field="recipientAddress" rows="3"></textarea>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="section-title">
+                <h2>発行元</h2>
+              </div>
+              <div class="field-grid two">
+                <label class="field wide">
+                  <span>会社名 / 屋号</span>
+                  <input id="senderCompany" data-field="senderCompany" required autocomplete="organization" />
+                </label>
+                <label class="field">
+                  <span>担当者</span>
+                  <input id="senderName" data-field="senderName" autocomplete="name" />
+                </label>
+                <label class="field">
+                  <span>登録番号</span>
+                  <input id="registrationNo" data-field="registrationNo" autocomplete="off" />
+                </label>
+                <label class="field wide">
+                  <span>住所</span>
+                  <textarea id="senderAddress" data-field="senderAddress" rows="3"></textarea>
+                </label>
+                <label class="field">
+                  <span>電話番号</span>
+                  <input id="senderTel" data-field="senderTel" autocomplete="tel" />
+                </label>
+                <label class="field">
+                  <span>メール</span>
+                  <input id="senderEmail" data-field="senderEmail" type="email" autocomplete="email" />
+                </label>
+              </div>
+            </div>
+
+            <div class="form-section">
+              <div class="section-title inline">
+                <h2>明細</h2>
+                <button class="text-button" type="button" id="addItem">＋ 行を追加</button>
+              </div>
+              <div class="items-editor" id="itemsEditor" aria-label="明細入力"></div>
+            </div>
+
+            <div class="form-section">
+              <div class="section-title">
+                <h2>条件・備考</h2>
+              </div>
+              <div class="field-grid two">
+                <label class="field">
+                  <span>消費税端数</span>
+                  <select id="taxRounding" data-field="taxRounding">
+                    <option value="round">四捨五入</option>
+                    <option value="floor">切り捨て</option>
+                    <option value="ceil">切り上げ</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span id="paymentTermsLabel">支払条件</span>
+                  <input id="paymentTerms" data-field="paymentTerms" autocomplete="off" />
+                </label>
+                <label class="field wide">
+                  <span id="bankInfoLabel">振込先</span>
+                  <textarea id="bankInfo" data-field="bankInfo" rows="3"></textarea>
+                </label>
+                <label class="field wide">
+                  <span>備考</span>
+                  <textarea id="notes" data-field="notes" rows="4"></textarea>
+                </label>
+              </div>
+            </div>
+          </form>
+        </section>
+
+        <section class="preview-panel" aria-label="A4プレビュー">
+          <div class="preview-bar">
+            <span>A4 プレビュー</span>
+            <span id="saveState">保存済み</span>
+          </div>
+          <div class="preview-scroll">
+            <article class="invoice-sheet" id="invoiceSheet" aria-label="帳票">
+              <header class="invoice-head">
+                <div class="invoice-title-block">
+                  <p class="document-label" id="pDocumentLabel">INVOICE</p>
+                  <h2 id="pTitle">請求書</h2>
+                </div>
+                <div class="invoice-meta">
+                  <dl>
+                    <div>
+                      <dt id="pNoLabel">請求書番号</dt>
+                      <dd id="pInvoiceNo"></dd>
+                    </div>
+                    <div>
+                      <dt id="pIssueLabel">発行日</dt>
+                      <dd id="pIssueDate"></dd>
+                    </div>
+                    <div>
+                      <dt id="pDueLabel">支払期限</dt>
+                      <dd id="pDueDate"></dd>
+                    </div>
+                  </dl>
+                </div>
+              </header>
+
+              <section class="invoice-parties">
+                <div class="recipient-block">
+                  <p class="block-label" id="pRecipientLabel">請求先</p>
+                  <p class="recipient-name">
+                    <span id="pRecipientName"></span>
+                    <span id="pRecipientHonorific"></span>
+                  </p>
+                  <p class="preline muted" id="pRecipientAddress"></p>
+                </div>
+
+                <div class="sender-block">
+                  <p class="block-label">発行元</p>
+                  <p class="sender-company" id="pSenderCompany"></p>
+                  <p id="pSenderName"></p>
+                  <p class="preline" id="pSenderAddress"></p>
+                  <p id="pSenderContact"></p>
+                  <p id="pRegistrationNo"></p>
+                </div>
+              </section>
+
+              <section class="invoice-summary">
+                <div>
+                  <p class="summary-label">件名</p>
+                  <p class="summary-subject" id="pSubject"></p>
+                </div>
+                <div class="amount-box">
+                  <p id="pAmountLabel">ご請求金額</p>
+                  <strong id="pGrandTotal"></strong>
+                </div>
+              </section>
+
+              <section class="invoice-lines" aria-label="明細">
+                <table>
+                  <thead>
+                    <tr>
+                      <th class="col-desc">品目</th>
+                      <th>数量</th>
+                      <th>単位</th>
+                      <th>単価</th>
+                      <th>税率</th>
+                      <th>金額</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pItems"></tbody>
+                </table>
+              </section>
+
+              <section class="invoice-bottom">
+                <div class="payment-block">
+                  <div class="print-box">
+                    <p class="block-label" id="pBankInfoLabel">振込先</p>
+                    <p class="preline" id="pBankInfo"></p>
+                  </div>
+                  <div class="print-box">
+                    <p class="block-label">備考</p>
+                    <p class="preline" id="pNotes"></p>
+                  </div>
+                </div>
+
+                <div class="totals-block">
+                  <dl>
+                    <div>
+                      <dt>小計</dt>
+                      <dd id="pSubtotal"></dd>
+                    </div>
+                    <div>
+                      <dt>消費税</dt>
+                      <dd id="pTaxTotal"></dd>
+                    </div>
+                    <div class="grand-row">
+                      <dt>合計</dt>
+                      <dd id="pGrandTotalBottom"></dd>
+                    </div>
+                  </dl>
+                  <div class="tax-breakdown" id="pTaxBreakdown"></div>
+                </div>
+              </section>
+
+              <footer class="invoice-footer">
+                <span id="pPaymentTerms"></span>
+              </footer>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <main class="master-view app-view" id="customersView" hidden>
+        <section class="master-header">
+          <div>
+            <p class="eyebrow">Customer Master</p>
+            <h2>顧客管理</h2>
+          </div>
+          <div class="master-tools">
+            <label class="search-field">
+              <span>検索</span>
+              <input id="customerSearch" autocomplete="off" placeholder="会社名・担当者・住所で検索" />
+            </label>
+          </div>
+        </section>
+
+        <section class="master-layout">
+          <form class="form-section customer-form" id="customerForm" novalidate>
+            <div class="section-title">
+              <h2 id="customerFormTitle">顧客登録</h2>
+            </div>
+            <input type="hidden" id="customerId" data-customer-field="id" />
+            <div class="field-grid two">
+              <label class="field wide">
+                <span>会社名 / 氏名</span>
+                <input id="customerName" data-customer-field="name" required autocomplete="organization" />
+              </label>
+              <label class="field">
+                <span>敬称</span>
+                <select id="customerHonorific" data-customer-field="honorific">
+                  <option value="御中">御中</option>
+                  <option value="様">様</option>
+                  <option value="">なし</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>担当者</span>
+                <input id="customerContact" data-customer-field="contact" autocomplete="name" />
+              </label>
+              <label class="field wide">
+                <span>部署 / 補足</span>
+                <input id="customerDepartment" data-customer-field="department" autocomplete="off" />
+              </label>
+              <label class="field wide">
+                <span>住所</span>
+                <textarea id="customerAddress" data-customer-field="address" rows="3"></textarea>
+              </label>
+              <label class="field">
+                <span>電話番号</span>
+                <input id="customerTel" data-customer-field="tel" autocomplete="tel" />
+              </label>
+              <label class="field">
+                <span>メール</span>
+                <input id="customerEmail" data-customer-field="email" type="email" autocomplete="email" />
+              </label>
+              <label class="field wide">
+                <span>メモ</span>
+                <textarea id="customerMemo" data-customer-field="memo" rows="3"></textarea>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button class="button primary" type="submit" id="saveCustomer">保存</button>
+              <button class="button ghost" type="button" id="newCustomer">新規</button>
+            </div>
+          </form>
+
+          <section class="customer-list-panel">
+            <div class="section-title">
+              <h2>顧客一覧</h2>
+              <span class="count-pill" id="customerCount">0件</span>
+            </div>
+            <div class="customer-list" id="customerList" aria-live="polite"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
